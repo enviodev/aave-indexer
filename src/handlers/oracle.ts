@@ -1,10 +1,4 @@
-import { AaveOracle, ChainlinkAggregator } from "generated";
-import type {
-  HandlerContext,
-  Entity,
-  PriceHistoryItem,
-  UsdEthPriceHistoryItem,
-} from "generated";
+import { type EvmOnEventContext, indexer, type ChainlinkAggregator, type Entity, type PriceHistoryItem, type UsdEthPriceHistoryItem } from "envio";
 import {
   getOrInitPriceOracle,
   getPriceOracleAsset,
@@ -24,7 +18,7 @@ async function genericPriceUpdate(
   price: bigint,
   timestamp: number,
   blockNumber: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<void> {
   const priceAsset = await getPriceOracleAsset(assetAddress, oracleId, chainId, context);
   const updated = { ...priceAsset, priceInEth: price, lastUpdateTimestamp: timestamp };
@@ -47,7 +41,7 @@ async function usdEthPriceUpdate(
   timestamp: number,
   blockNumber: number,
   txIndex: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<void> {
   const priceOracle = await getOrInitPriceOracle(oracleId.replace(`${chainId}-`, ""), chainId, context);
   const updated = { ...priceOracle, usdPriceEth: price, lastUpdateTimestamp: timestamp };
@@ -65,14 +59,19 @@ async function usdEthPriceUpdate(
 
 // ─── AaveOracle.AssetSourceUpdated ───────────────────────────────────────────
 
-AaveOracle.AssetSourceUpdated.contractRegister(({ event, context }) => {
+indexer.contractRegister(
+  { contract: "AaveOracle", event: "AssetSourceUpdated" },
+  async ({ event, context }) => {
   const source = event.params.source.toLowerCase();
   if (source !== ZERO_ADDRESS) {
-    context.addChainlinkAggregator(event.params.source);
+    context.chain.ChainlinkAggregator.add(event.params.source);
   }
-});
+}
+);
 
-AaveOracle.AssetSourceUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AaveOracle", event: "AssetSourceUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const assetAddress = event.params.asset.toLowerCase();
   const sourceAddress = event.params.source.toLowerCase();
@@ -103,11 +102,14 @@ AaveOracle.AssetSourceUpdated.handler(async ({ event, context }) => {
     const agg = await getChainlinkAggregator(sourceAddress, chainId, context);
     context.ChainlinkAggregator.set({ ...agg, oracleAsset_id: priceAsset.id });
   }
-});
+}
+);
 
 // ─── AaveOracle.FallbackOracleUpdated ────────────────────────────────────────
 
-AaveOracle.FallbackOracleUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AaveOracle", event: "FallbackOracleUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress.toLowerCase(), context).catch(() => null);
   if (!poolId) return;
@@ -122,11 +124,14 @@ AaveOracle.FallbackOracleUpdated.handler(async ({ event, context }) => {
     fallbackPriceOracle: event.params.fallbackOracle.toLowerCase(),
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);
 
 // ─── AaveOracle.BaseCurrencySet ───────────────────────────────────────────────
 
-AaveOracle.BaseCurrencySet.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AaveOracle", event: "BaseCurrencySet" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress.toLowerCase(), context).catch(() => null);
   if (!poolId) return;
@@ -141,11 +146,14 @@ AaveOracle.BaseCurrencySet.handler(async ({ event, context }) => {
     baseCurrency: event.params.baseCurrency.toLowerCase(),
     baseCurrencyUnit: event.params.baseCurrencyUnit,
   });
-});
+}
+);
 
 // ─── ChainlinkAggregator.AnswerUpdated ───────────────────────────────────────
 
-ChainlinkAggregator.AnswerUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "ChainlinkAggregator", event: "AnswerUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const aggregatorAddress = event.srcAddress.toLowerCase();
   const aggId = `${chainId}-${aggregatorAddress}`;
@@ -224,4 +232,5 @@ ChainlinkAggregator.AnswerUpdated.handler(async ({ event, context }) => {
   } else {
     context.PriceOracleAsset.set({ ...priceAsset, isFallbackRequired: true });
   }
-});
+}
+);

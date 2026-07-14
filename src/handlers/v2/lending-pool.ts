@@ -1,17 +1,4 @@
-import { LendingPool } from "generated";
-import type {
-  HandlerContext,
-  Deposit,
-  RedeemUnderlying,
-  Borrow,
-  Repay,
-  SwapBorrowRate,
-  RebalanceStableBorrowRate,
-  LiquidationCall,
-  FlashLoan,
-  UsageAsCollateral,
-  Reserve,
-} from "generated";
+import { type EvmOnEventContext, indexer, type Deposit, type RedeemUnderlying, type Borrow, type Repay, type SwapBorrowRate, type RebalanceStableBorrowRate, type LiquidationCall, type FlashLoan, type UsageAsCollateral, type Reserve, BigDecimal } from "envio";
 import {
   getOrInitReserve,
   getOrInitUserReserve,
@@ -21,7 +8,6 @@ import {
   getOrInitDefaultPriceOracle,
 } from "../../helpers/v3/initializers";
 import { getHistoryEntityId } from "../../utils/id-generation";
-import { BigDecimal } from "generated";
 import { ZERO_BI, ZERO_BD } from "../../utils/constants";
 import { calculateGrowth } from "../../helpers/math";
 
@@ -32,7 +18,7 @@ async function getAssetPriceUSD(
   priceId: string,
   oracleId: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<BigDecimal> {
   const priceAsset = await context.PriceOracleAsset.get(priceId);
   if (!priceAsset) return ZERO_BD;
@@ -49,7 +35,9 @@ async function getAssetPriceUSD(
 
 // ─── LendingPool.Deposit ──────────────────────────────────────────────────────
 
-LendingPool.Deposit.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "Deposit" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const onBehalfOf = event.params.onBehalfOf.toLowerCase();
@@ -95,11 +83,14 @@ LendingPool.Deposit.handler(async ({ event, context }) => {
       : undefined,
   };
   context.Deposit.set(deposit);
-});
+}
+);
 
 // ─── LendingPool.Withdraw ─────────────────────────────────────────────────────
 
-LendingPool.Withdraw.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "Withdraw" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -138,11 +129,14 @@ LendingPool.Withdraw.handler(async ({ event, context }) => {
     assetPriceUSD: await getAssetPriceUSD(priceId, oracleId, chainId, context),
   };
   context.RedeemUnderlying.set(redeem);
-});
+}
+);
 
 // ─── LendingPool.Borrow ───────────────────────────────────────────────────────
 
-LendingPool.Borrow.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "Borrow" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const onBehalfOf = event.params.onBehalfOf.toLowerCase();
@@ -189,11 +183,14 @@ LendingPool.Borrow.handler(async ({ event, context }) => {
       : undefined,
   };
   context.Borrow.set(borrow);
-});
+}
+);
 
 // ─── LendingPool.Repay ────────────────────────────────────────────────────────
 
-LendingPool.Repay.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "Repay" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -233,11 +230,14 @@ LendingPool.Repay.handler(async ({ event, context }) => {
     useATokens: undefined, // V2 doesn't have this field
   };
   context.Repay.set(repay);
-});
+}
+);
 
 // ─── LendingPool.Swap ─────────────────────────────────────────────────────────
 
-LendingPool.Swap.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "Swap" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -267,11 +267,14 @@ LendingPool.Swap.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.SwapBorrowRate.set(swapItem);
-});
+}
+);
 
 // ─── LendingPool.RebalanceStableBorrowRate ───────────────────────────────────
 
-LendingPool.RebalanceStableBorrowRate.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "RebalanceStableBorrowRate" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -296,11 +299,14 @@ LendingPool.RebalanceStableBorrowRate.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.RebalanceStableBorrowRate.set(rebalance);
-});
+}
+);
 
 // ─── LendingPool.LiquidationCall ─────────────────────────────────────────────
 
-LendingPool.LiquidationCall.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "LiquidationCall" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const collateralAsset = event.params.collateralAsset.toLowerCase();
   const debtAsset = event.params.debtAsset.toLowerCase();
@@ -343,11 +349,14 @@ LendingPool.LiquidationCall.handler(async ({ event, context }) => {
     borrowAssetPriceUSD: await getAssetPriceUSD(`${chainId}-${debtAsset}`, oracleId, chainId, context),
   };
   context.LiquidationCall.set(liquidation);
-});
+}
+);
 
 // ─── LendingPool.FlashLoan ────────────────────────────────────────────────────
 
-LendingPool.FlashLoan.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "FlashLoan" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
 
@@ -386,11 +395,14 @@ LendingPool.FlashLoan.handler(async ({ event, context }) => {
     assetPriceUSD: await getAssetPriceUSD(priceId, oracleId, chainId, context),
   };
   context.FlashLoan.set(flashLoan);
-});
+}
+);
 
 // ─── LendingPool.ReserveDataUpdated ──────────────────────────────────────────
 
-LendingPool.ReserveDataUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "ReserveDataUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
 
@@ -420,11 +432,14 @@ LendingPool.ReserveDataUpdated.handler(async ({ event, context }) => {
     lifetimeSuppliersInterestEarned,
     lastUpdateTimestamp: timestamp,
   });
-});
+}
+);
 
 // ─── LendingPool.ReserveUsedAsCollateral events ───────────────────────────────
 
-LendingPool.ReserveUsedAsCollateralEnabled.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "ReserveUsedAsCollateralEnabled" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -451,9 +466,12 @@ LendingPool.ReserveUsedAsCollateralEnabled.handler(async ({ event, context }) =>
     timestamp: event.block.timestamp,
   };
   context.UsageAsCollateral.set(collateral);
-});
+}
+);
 
-LendingPool.ReserveUsedAsCollateralDisabled.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "ReserveUsedAsCollateralDisabled" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.reserve.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -480,24 +498,31 @@ LendingPool.ReserveUsedAsCollateralDisabled.handler(async ({ event, context }) =
     timestamp: event.block.timestamp,
   };
   context.UsageAsCollateral.set(collateral);
-});
+}
+);
 
 // ─── LendingPool.Paused / Unpaused ───────────────────────────────────────────
 
-LendingPool.Paused.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "Paused" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, paused: true });
-});
+}
+);
 
-LendingPool.Unpaused.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPool", event: "Unpaused" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, paused: false });
-});
+}
+);

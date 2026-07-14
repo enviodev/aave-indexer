@@ -1,4 +1,4 @@
-import { PoolAddressesProvider } from "generated";
+import { indexer, type ContractToPoolMapping } from "envio";
 import {
   bytes32ToString,
   getContractMappingId,
@@ -6,19 +6,23 @@ import {
   createMapContractToPool,
   getOrInitPriceOracle,
 } from "../helpers/v3/initializers";
-import type { ContractToPoolMapping } from "generated";
 
 // Register Pool and PoolConfigurator dynamic contracts when proxies are created
-PoolAddressesProvider.ProxyCreated.contractRegister(({ event, context }) => {
+indexer.contractRegister(
+  { contract: "PoolAddressesProvider", event: "ProxyCreated" },
+  async ({ event, context }) => {
   const contractId = bytes32ToString(event.params.id);
   if (contractId === "POOL_CONFIGURATOR") {
-    context.addPoolConfigurator(event.params.proxyAddress);
+    context.chain.PoolConfigurator.add(event.params.proxyAddress);
   } else if (contractId === "POOL") {
-    context.addPool(event.params.proxyAddress);
+    context.chain.Pool.add(event.params.proxyAddress);
   }
-});
+}
+);
 
-PoolAddressesProvider.ProxyCreated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolAddressesProvider", event: "ProxyCreated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const contractId = bytes32ToString(event.params.id);
   const proxyAddress = event.params.proxyAddress.toLowerCase();
@@ -57,9 +61,12 @@ PoolAddressesProvider.ProxyCreated.handler(async ({ event, context }) => {
       context.ContractToPoolMapping.set(mapping);
     }
   }
-});
+}
+);
 
-PoolAddressesProvider.PoolUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolAddressesProvider", event: "PoolUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -72,9 +79,12 @@ PoolAddressesProvider.PoolUpdated.handler(async ({ event, context }) => {
     poolImpl: event.params.newAddress.toLowerCase(),
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);
 
-PoolAddressesProvider.PoolConfiguratorUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolAddressesProvider", event: "PoolConfiguratorUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -87,9 +97,12 @@ PoolAddressesProvider.PoolConfiguratorUpdated.handler(async ({ event, context })
     poolConfiguratorImpl: event.params.newAddress.toLowerCase(),
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);
 
-PoolAddressesProvider.PriceOracleUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolAddressesProvider", event: "PriceOracleUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -107,9 +120,12 @@ PoolAddressesProvider.PriceOracleUpdated.handler(async ({ event, context }) => {
 
   // Ensure PriceOracle entity exists
   await getOrInitPriceOracle(newOracleAddress, chainId, context);
-});
+}
+);
 
-PoolAddressesProvider.PoolDataProviderUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolAddressesProvider", event: "PoolDataProviderUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -122,4 +138,5 @@ PoolAddressesProvider.PoolDataProviderUpdated.handler(async ({ event, context })
     poolDataProviderImpl: event.params.newAddress.toLowerCase(),
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);

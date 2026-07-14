@@ -9,7 +9,7 @@
  * Run: pnpm tsx scripts/compare.ts
  */
 
-import { createTestIndexer } from "../generated";
+import { createTestIndexer } from "envio";
 
 const SUBGRAPH_URL = "http://localhost:8000/subgraphs/name/aave-v3";
 const START_BLOCK  = 16291006;

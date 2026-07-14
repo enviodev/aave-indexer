@@ -1,5 +1,4 @@
-import { AaveIncentivesController } from "generated";
-import type { IncentivesController, IncentivizedAction, ClaimIncentiveCall } from "generated";
+import { indexer, type IncentivesController, type IncentivizedAction, type ClaimIncentiveCall } from "envio";
 import { getOrInitUser } from "../../helpers/v3/initializers";
 import { getHistoryEntityId } from "../../utils/id-generation";
 import { ZERO_BI } from "../../utils/constants";
@@ -26,7 +25,9 @@ async function getOrInitIncentivesController(
 
 // ─── AaveIncentivesController.AssetConfigUpdated ─────────────────────────────
 
-AaveIncentivesController.AssetConfigUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AaveIncentivesController", event: "AssetConfigUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.params.asset.toLowerCase();
   const emission = event.params.emission;
@@ -61,11 +62,14 @@ AaveIncentivesController.AssetConfigUpdated.handler(async ({ event, context }) =
   } else if (reserve.sToken_id === `${chainId}-${tokenAddress}`) {
     context.Reserve.set({ ...reserve, sEmissionPerSecond: emission, sIncentivesLastUpdateTimestamp: timestamp });
   }
-});
+}
+);
 
 // ─── AaveIncentivesController.RewardsAccrued ─────────────────────────────────
 
-AaveIncentivesController.RewardsAccrued.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AaveIncentivesController", event: "RewardsAccrued" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const controllerAddress = event.srcAddress.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -88,11 +92,14 @@ AaveIncentivesController.RewardsAccrued.handler(async ({ event, context }) => {
     amount: event.params.amount,
   };
   context.IncentivizedAction.set(action);
-});
+}
+);
 
 // ─── AaveIncentivesController.RewardsClaimed ─────────────────────────────────
 
-AaveIncentivesController.RewardsClaimed.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AaveIncentivesController", event: "RewardsClaimed" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const controllerAddress = event.srcAddress.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -117,11 +124,14 @@ AaveIncentivesController.RewardsClaimed.handler(async ({ event, context }) => {
     amount: event.params.amount,
   };
   context.ClaimIncentiveCall.set(claim);
-});
+}
+);
 
 // ─── AaveIncentivesController.DistributionEndUpdated ─────────────────────────
 
-AaveIncentivesController.DistributionEndUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AaveIncentivesController", event: "DistributionEndUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const controllerAddress = event.srcAddress.toLowerCase();
   const controller = await getOrInitIncentivesController(controllerAddress, chainId, context);
@@ -129,4 +139,5 @@ AaveIncentivesController.DistributionEndUpdated.handler(async ({ event, context 
     ...controller,
     emissionEndTimestamp: Number(event.params.ditributionEnd),
   });
-});
+}
+);

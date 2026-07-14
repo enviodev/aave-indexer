@@ -1,14 +1,4 @@
-import { AToken, StableDebtToken, VariableDebtToken } from "generated";
-import type {
-  HandlerContext,
-  ATokenBalanceHistoryItem,
-  VTokenBalanceHistoryItem,
-  STokenBalanceHistoryItem,
-  StableTokenDelegatedAllowance,
-  VariableTokenDelegatedAllowance,
-  Reserve,
-} from "generated";
-import { BigDecimal } from "generated";
+import { type EvmOnEventContext, indexer, type ATokenBalanceHistoryItem, type VTokenBalanceHistoryItem, type STokenBalanceHistoryItem, type StableTokenDelegatedAllowance, type VariableTokenDelegatedAllowance, type Reserve, BigDecimal } from "envio";
 import {
   getOrInitReserve,
   getOrInitUserReserve,
@@ -50,7 +40,7 @@ async function saveReserveWithParamsHistory(
   historyId: string,
   timestamp: number,
   priceId: string,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<Reserve> {
   const updatedReserve = { ...reserve, utilizationRate: calculateUtilizationRate(reserve) };
   context.Reserve.set(updatedReserve);
@@ -104,40 +94,51 @@ async function saveReserveWithParamsHistory(
 
 // ─── AToken Initialized ───────────────────────────────────────────────────────
 
-AToken.Initialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AToken", event: "Initialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const underlyingAsset = event.params.underlyingAsset.toLowerCase();
 
   const token = await getOrInitSubToken(tokenAddress, chainId, context);
   context.SubToken.set({ ...token, underlyingAssetAddress: underlyingAsset });
-});
+}
+);
 
 // ─── StableDebtToken Initialized ─────────────────────────────────────────────
 
-StableDebtToken.Initialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "StableDebtToken", event: "Initialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const underlyingAsset = event.params.underlyingAsset.toLowerCase();
 
   const token = await getOrInitSubToken(tokenAddress, chainId, context);
   context.SubToken.set({ ...token, underlyingAssetAddress: underlyingAsset });
-});
+}
+);
 
 // ─── VariableDebtToken Initialized ───────────────────────────────────────────
 
-VariableDebtToken.Initialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "VariableDebtToken", event: "Initialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const underlyingAsset = event.params.underlyingAsset.toLowerCase();
 
   const token = await getOrInitSubToken(tokenAddress, chainId, context);
   context.SubToken.set({ ...token, underlyingAssetAddress: underlyingAsset });
-});
+}
+);
 
 // ─── AToken Mint ─────────────────────────────────────────────────────────────
 
-AToken.Mint.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AToken", event: "Mint" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const aToken = await getOrInitSubToken(tokenAddress, chainId, context);
@@ -197,11 +198,14 @@ AToken.Mint.handler(async ({ event, context }) => {
 
   const historyId = `${chainId}:${getHistoryEntityId(chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex)}`;
   await saveReserveWithParamsHistory(reserve, historyId, event.block.timestamp, reserve.price_id, context);
-});
+}
+);
 
 // ─── AToken Burn ─────────────────────────────────────────────────────────────
 
-AToken.Burn.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AToken", event: "Burn" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const aToken = await getOrInitSubToken(tokenAddress, chainId, context);
@@ -258,11 +262,14 @@ AToken.Burn.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.ATokenBalanceHistoryItem.set(aHistory);
-});
+}
+);
 
 // ─── AToken BalanceTransfer ───────────────────────────────────────────────────
 
-AToken.BalanceTransfer.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "AToken", event: "BalanceTransfer" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const aToken = await getOrInitSubToken(tokenAddress, chainId, context);
@@ -345,11 +352,14 @@ AToken.BalanceTransfer.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.ATokenBalanceHistoryItem.set(toHistory);
-});
+}
+);
 
 // ─── VariableDebtToken Mint ───────────────────────────────────────────────────
 
-VariableDebtToken.Mint.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "VariableDebtToken", event: "Mint" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const vToken = await getOrInitSubToken(tokenAddress, chainId, context);
@@ -406,11 +416,14 @@ VariableDebtToken.Mint.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.VTokenBalanceHistoryItem.set(vHistory);
-});
+}
+);
 
 // ─── VariableDebtToken Burn ───────────────────────────────────────────────────
 
-VariableDebtToken.Burn.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "VariableDebtToken", event: "Burn" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const vToken = await getOrInitSubToken(tokenAddress, chainId, context);
@@ -464,11 +477,14 @@ VariableDebtToken.Burn.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.VTokenBalanceHistoryItem.set(vHistory);
-});
+}
+);
 
 // ─── StableDebtToken Mint ─────────────────────────────────────────────────────
 
-StableDebtToken.Mint.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "StableDebtToken", event: "Mint" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const sToken = await getOrInitSubToken(tokenAddress, chainId, context);
@@ -531,11 +547,14 @@ StableDebtToken.Mint.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.STokenBalanceHistoryItem.set(sHistory);
-});
+}
+);
 
 // ─── StableDebtToken Burn ─────────────────────────────────────────────────────
 
-StableDebtToken.Burn.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "StableDebtToken", event: "Burn" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const sToken = await getOrInitSubToken(tokenAddress, chainId, context);
@@ -589,11 +608,14 @@ StableDebtToken.Burn.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.STokenBalanceHistoryItem.set(sHistory);
-});
+}
+);
 
 // ─── StableDebtToken BorrowAllowanceDelegated ─────────────────────────────────
 
-StableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "StableDebtToken", event: "BorrowAllowanceDelegated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const fromUser = event.params.fromUser.toLowerCase();
   const toUser = event.params.toUser.toLowerCase();
@@ -616,11 +638,14 @@ StableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) => {
     userReserve_id: userReserve.id,
   };
   context.StableTokenDelegatedAllowance.set(delegation);
-});
+}
+);
 
 // ─── VariableDebtToken BorrowAllowanceDelegated ───────────────────────────────
 
-VariableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "VariableDebtToken", event: "BorrowAllowanceDelegated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const fromUser = event.params.fromUser.toLowerCase();
   const toUser = event.params.toUser.toLowerCase();
@@ -642,4 +667,5 @@ VariableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) =>
     userReserve_id: userReserve.id,
   };
   context.VariableTokenDelegatedAllowance.set(delegation);
-});
+}
+);

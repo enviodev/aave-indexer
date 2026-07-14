@@ -1,17 +1,18 @@
-import { PoolAddressesProviderRegistry } from "generated";
-import type { Entity, ContractToPoolMapping } from "generated";
+import { indexer, type Entity, type ContractToPoolMapping } from "envio";
 import { getProtocol, getContractMappingId } from "../helpers/v3/initializers";
 
 type Pool = Entity<"Pool">;
 
 // Register PoolAddressesProvider as a dynamic contract when a new provider is added
-PoolAddressesProviderRegistry.AddressesProviderRegistered.contractRegister(
-  ({ event, context }) => {
-    context.addPoolAddressesProvider(event.params.addressesProvider);
+indexer.contractRegister(
+  { contract: "PoolAddressesProviderRegistry", event: "AddressesProviderRegistered" },
+  async ({ event, context }) => {
+    context.chain.PoolAddressesProvider.add(event.params.addressesProvider);
   }
 );
 
-PoolAddressesProviderRegistry.AddressesProviderRegistered.handler(
+indexer.onEvent(
+  { contract: "PoolAddressesProviderRegistry", event: "AddressesProviderRegistered" },
   async ({ event, context }) => {
     const chainId = event.chainId;
     const address = event.params.addressesProvider.toLowerCase();
@@ -55,7 +56,8 @@ PoolAddressesProviderRegistry.AddressesProviderRegistered.handler(
   }
 );
 
-PoolAddressesProviderRegistry.AddressesProviderUnregistered.handler(
+indexer.onEvent(
+  { contract: "PoolAddressesProviderRegistry", event: "AddressesProviderUnregistered" },
   async ({ event, context }) => {
     const chainId = event.chainId;
     const address = event.params.addressesProvider.toLowerCase();

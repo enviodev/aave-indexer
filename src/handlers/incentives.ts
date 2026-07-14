@@ -1,14 +1,6 @@
-import { RewardsController } from "generated";
-import type {
-  Entity,
-  Reward,
-  UserReward,
-  RewardedAction,
-  ClaimRewardsCall,
-  RewardFeedOracle,
-} from "generated";
 
 type RewardsControllerEntity = Entity<"RewardsController">;
+import { indexer, type RewardsController, type Entity, type Reward, type UserReward, type RewardedAction, type ClaimRewardsCall, type RewardFeedOracle } from "envio";
 import { getOrInitUser } from "../helpers/v3/initializers";
 import { getHistoryEntityId } from "../utils/id-generation";
 import { getSubTokenId } from "../utils/id-generation";
@@ -29,7 +21,9 @@ function getRewardId(
 
 // ─── EmissionManagerUpdated ───────────────────────────────────────────────────
 
-RewardsController.EmissionManagerUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "RewardsController", event: "EmissionManagerUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const controllerId = getRewardsControllerId(chainId, event.srcAddress);
 
@@ -38,11 +32,14 @@ RewardsController.EmissionManagerUpdated.handler(async ({ event, context }) => {
     const controller: RewardsControllerEntity = { id: controllerId };
     context.RewardsController.set(controller);
   }
-});
+}
+);
 
 // ─── AssetConfigUpdated ───────────────────────────────────────────────────────
 
-RewardsController.AssetConfigUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "RewardsController", event: "AssetConfigUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const controllerId = getRewardsControllerId(chainId, event.srcAddress);
   const blockTimestamp = event.block.timestamp;
@@ -99,11 +96,14 @@ RewardsController.AssetConfigUpdated.handler(async ({ event, context }) => {
       updatedAt: blockTimestamp,
     });
   }
-});
+}
+);
 
 // ─── Accrued ─────────────────────────────────────────────────────────────────
 
-RewardsController.Accrued.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "RewardsController", event: "Accrued" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const controllerId = getRewardsControllerId(chainId, event.srcAddress);
   const blockTimestamp = event.block.timestamp;
@@ -158,11 +158,14 @@ RewardsController.Accrued.handler(async ({ event, context }) => {
     amount,
   };
   context.RewardedAction.set(rewardedAction);
-});
+}
+);
 
 // ─── RewardsClaimed ───────────────────────────────────────────────────────────
 
-RewardsController.RewardsClaimed.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "RewardsController", event: "RewardsClaimed" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const controllerId = getRewardsControllerId(chainId, event.srcAddress);
   const onBehalfOf = event.params.user.toLowerCase();
@@ -194,11 +197,14 @@ RewardsController.RewardsClaimed.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.ClaimRewardsCall.set(claimRewards);
-});
+}
+);
 
 // ─── RewardOracleUpdated ──────────────────────────────────────────────────────
 
-RewardsController.RewardOracleUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "RewardsController", event: "RewardOracleUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const rewardAddress = event.params.reward.toLowerCase();
   const oracleAddress = event.params.rewardOracle.toLowerCase();
@@ -221,4 +227,5 @@ RewardsController.RewardOracleUpdated.handler(async ({ event, context }) => {
       updatedAt: blockTimestamp,
     });
   }
-});
+}
+);

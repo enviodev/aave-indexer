@@ -1,18 +1,4 @@
-import { GhoToken, GhoFlashMinter, GhoVariableDebtToken } from "generated";
-import type {
-  Entity,
-  HandlerContext,
-  Facilitator,
-  FacilitatorLevelUpdated,
-  FacilitatorCapacityUpdated,
-  FacilitatorTreasuryDistribution,
-  FacilitatorTreasuryUpdated,
-  GhoFlashMint,
-  GhoFlashMinterFeeUpdate,
-  GhoDiscount,
-  GhoDiscountHistoryItem,
-  GhoDiscountTokenUpdate,
-} from "generated";
+import { type EvmOnEventContext, indexer, type GhoFlashMinter, type Entity, type Facilitator, type FacilitatorLevelUpdated, type FacilitatorCapacityUpdated, type FacilitatorTreasuryDistribution, type FacilitatorTreasuryUpdated, type GhoFlashMint, type GhoFlashMinterFeeUpdate, type GhoDiscount, type GhoDiscountHistoryItem, type GhoDiscountTokenUpdate } from "envio";
 import { bytes32ToString } from "../helpers/v3/initializers";
 import { getHistoryEntityId } from "../utils/id-generation";
 import { ZERO_BI, ZERO_ADDRESS } from "../utils/constants";
@@ -26,7 +12,7 @@ function getGhoDiscountId(chainId: number): string {
 
 async function getOrInitGhoDiscount(
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<GhoDiscount> {
   const id = getGhoDiscountId(chainId);
   const existing = await context.GhoDiscount.get(id);
@@ -45,7 +31,9 @@ async function getOrInitGhoDiscount(
 
 // ─── GhoToken.FacilitatorAdded ────────────────────────────────────────────────
 
-GhoToken.FacilitatorAdded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoToken", event: "FacilitatorAdded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const facilitatorAddress = event.params.facilitatorAddress.toLowerCase();
   const id = `${chainId}-${facilitatorAddress}`;
@@ -59,11 +47,14 @@ GhoToken.FacilitatorAdded.handler(async ({ event, context }) => {
     lifetimeFeesDistributedToTreasury: ZERO_BI,
   };
   context.Facilitator.set(facilitator);
-});
+}
+);
 
 // ─── GhoToken.FacilitatorRemoved ─────────────────────────────────────────────
 
-GhoToken.FacilitatorRemoved.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoToken", event: "FacilitatorRemoved" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const facilitatorAddress = event.params.facilitatorAddress.toLowerCase();
   const id = `${chainId}-${facilitatorAddress}`;
@@ -72,11 +63,14 @@ GhoToken.FacilitatorRemoved.handler(async ({ event, context }) => {
   if (!existing) return;
   // Mark as removed by zeroing caps (soft delete — Envio has no entity deletion)
   context.Facilitator.set({ ...existing, bucketCapacity: ZERO_BI, bucketLevel: ZERO_BI });
-});
+}
+);
 
 // ─── GhoToken.FacilitatorBucketLevelUpdated ───────────────────────────────────
 
-GhoToken.FacilitatorBucketLevelUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoToken", event: "FacilitatorBucketLevelUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const facilitatorAddress = event.params.facilitatorAddress.toLowerCase();
   const id = `${chainId}-${facilitatorAddress}`;
@@ -95,11 +89,14 @@ GhoToken.FacilitatorBucketLevelUpdated.handler(async ({ event, context }) => {
     newBucketLevel: event.params.newLevel,
   };
   context.FacilitatorLevelUpdated.set(levelUpdate);
-});
+}
+);
 
 // ─── GhoToken.FacilitatorBucketCapacityUpdated ────────────────────────────────
 
-GhoToken.FacilitatorBucketCapacityUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoToken", event: "FacilitatorBucketCapacityUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const facilitatorAddress = event.params.facilitatorAddress.toLowerCase();
   const id = `${chainId}-${facilitatorAddress}`;
@@ -118,14 +115,15 @@ GhoToken.FacilitatorBucketCapacityUpdated.handler(async ({ event, context }) => 
     newBucketCapacity: event.params.newCapacity,
   };
   context.FacilitatorCapacityUpdated.set(capacityUpdate);
-});
+}
+);
 
 // ─── Helper: ensure GhoFlashMinter entity exists ──────────────────────────────
 
 async function getOrInitGhoFlashMinterEntity(
   chainId: number,
   address: string,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<GhoFlashMinterEntity> {
   const id = `${chainId}-${address}`;
   const existing = await context.GhoFlashMinter.get(id) as GhoFlashMinterEntity | undefined;
@@ -157,7 +155,9 @@ async function getOrInitGhoFlashMinterEntity(
 
 // ─── GhoFlashMinter.FeeUpdated ────────────────────────────────────────────────
 
-GhoFlashMinter.FeeUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoFlashMinter", event: "FeeUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const address = event.srcAddress.toLowerCase();
   const id = `${chainId}-${address}`;
@@ -174,11 +174,14 @@ GhoFlashMinter.FeeUpdated.handler(async ({ event, context }) => {
     newFee: event.params.newFee,
   };
   context.GhoFlashMinterFeeUpdate.set(feeUpdate);
-});
+}
+);
 
 // ─── GhoFlashMinter.FlashMint ─────────────────────────────────────────────────
 
-GhoFlashMinter.FlashMint.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoFlashMinter", event: "FlashMint" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const address = event.srcAddress.toLowerCase();
   const id = `${chainId}-${address}`;
@@ -196,11 +199,14 @@ GhoFlashMinter.FlashMint.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.GhoFlashMint.set(flashMint);
-});
+}
+);
 
 // ─── GhoFlashMinter.FeesDistributedToTreasury ─────────────────────────────────
 
-GhoFlashMinter.FeesDistributedToTreasury.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoFlashMinter", event: "FeesDistributedToTreasury" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const facilitatorAddress = event.srcAddress.toLowerCase();
   const id = `${chainId}-${facilitatorAddress}`;
@@ -221,11 +227,14 @@ GhoFlashMinter.FeesDistributedToTreasury.handler(async ({ event, context }) => {
     newLifetimeFeesDistributedToTreasury: newLifetime,
   };
   context.FacilitatorTreasuryDistribution.set(distribution);
-});
+}
+);
 
 // ─── GhoFlashMinter.GhoTreasuryUpdated ────────────────────────────────────────
 
-GhoFlashMinter.GhoTreasuryUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoFlashMinter", event: "GhoTreasuryUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const facilitatorAddress = event.srcAddress.toLowerCase();
   const id = `${chainId}-${facilitatorAddress}`;
@@ -242,11 +251,14 @@ GhoFlashMinter.GhoTreasuryUpdated.handler(async ({ event, context }) => {
     newTreasury: event.params.newGhoTreasury.toLowerCase(),
   };
   context.FacilitatorTreasuryUpdated.set(treasuryUpdate);
-});
+}
+);
 
 // ─── GhoVariableDebtToken.DiscountRateStrategyUpdated ─────────────────────────
 
-GhoVariableDebtToken.DiscountRateStrategyUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoVariableDebtToken", event: "DiscountRateStrategyUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const ghoDiscount = await getOrInitGhoDiscount(chainId, context);
 
@@ -267,11 +279,14 @@ GhoVariableDebtToken.DiscountRateStrategyUpdated.handler(async ({ event, context
     newMinDiscountTokenBalance: ghoDiscount.minDiscountTokenBalance,
   };
   context.GhoDiscountHistoryItem.set(historyItem);
-});
+}
+);
 
 // ─── GhoVariableDebtToken.DiscountTokenUpdated ────────────────────────────────
 
-GhoVariableDebtToken.DiscountTokenUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "GhoVariableDebtToken", event: "DiscountTokenUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const ghoDiscount = await getOrInitGhoDiscount(chainId, context);
   const newDiscountToken = event.params.newDiscountToken.toLowerCase();
@@ -287,4 +302,5 @@ GhoVariableDebtToken.DiscountTokenUpdated.handler(async ({ event, context }) => 
     newDiscountToken,
   };
   context.GhoDiscountTokenUpdate.set(tokenUpdate);
-});
+}
+);

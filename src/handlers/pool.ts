@@ -1,23 +1,4 @@
-import { Pool } from "generated";
-import type {
-  Entity,
-  HandlerContext,
-  Supply,
-  RedeemUnderlying,
-  Borrow,
-  Repay,
-  SwapBorrowRate,
-  RebalanceStableBorrowRate,
-  LiquidationCall,
-  FlashLoan,
-  UsageAsCollateral,
-  MintUnbacked,
-  BackUnbacked,
-  MintedToTreasury,
-  UserEModeSet,
-  IsolationModeTotalDebtUpdated,
-} from "generated";
-import { BigDecimal } from "generated";
+import { type EvmOnEventContext, indexer, type Pool, type Entity, type Supply, type RedeemUnderlying, type Borrow, type Repay, type SwapBorrowRate, type RebalanceStableBorrowRate, type LiquidationCall, type FlashLoan, type UsageAsCollateral, type MintUnbacked, type BackUnbacked, type MintedToTreasury, type UserEModeSet, type IsolationModeTotalDebtUpdated, BigDecimal } from "envio";
 import {
   getOrInitReserve,
   getOrInitUserReserve,
@@ -34,14 +15,16 @@ type PoolEntity = Entity<"Pool">;
 
 async function getAssetPriceUSD(
   priceId: string,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<BigDecimal> {
   const priceAsset = await context.PriceOracleAsset.get(priceId);
   if (!priceAsset) return ZERO_BD;
   return new BigDecimal(priceAsset.priceInEth).div(USD_PRECISION);
 }
 
-Pool.Supply.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "Supply" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -75,9 +58,12 @@ Pool.Supply.handler(async ({ event, context }) => {
       : undefined,
   };
   context.Supply.set(supply);
-});
+}
+);
 
-Pool.Withdraw.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "Withdraw" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -106,9 +92,12 @@ Pool.Withdraw.handler(async ({ event, context }) => {
     assetPriceUSD: await getAssetPriceUSD(reserve.price_id, context),
   };
   context.RedeemUnderlying.set(redeemUnderlying);
-});
+}
+);
 
-Pool.Borrow.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "Borrow" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -144,9 +133,12 @@ Pool.Borrow.handler(async ({ event, context }) => {
       : undefined,
   };
   context.Borrow.set(borrow);
-});
+}
+);
 
-Pool.Repay.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "Repay" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -176,9 +168,12 @@ Pool.Repay.handler(async ({ event, context }) => {
     assetPriceUSD: await getAssetPriceUSD(reserve.price_id, context),
   };
   context.Repay.set(repay);
-});
+}
+);
 
-Pool.SwapBorrowRateMode.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "SwapBorrowRateMode" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -210,9 +205,12 @@ Pool.SwapBorrowRateMode.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.SwapBorrowRate.set(swapRate);
-});
+}
+);
 
-Pool.RebalanceStableBorrowRate.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "RebalanceStableBorrowRate" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -239,9 +237,12 @@ Pool.RebalanceStableBorrowRate.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.RebalanceStableBorrowRate.set(rebalance);
-});
+}
+);
 
-Pool.LiquidationCall.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "LiquidationCall" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -287,9 +288,12 @@ Pool.LiquidationCall.handler(async ({ event, context }) => {
     borrowAssetPriceUSD: await getAssetPriceUSD(principalReserve.price_id, context),
   };
   context.LiquidationCall.set(liquidationCall);
-});
+}
+);
 
-Pool.FlashLoan.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "FlashLoan" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -328,9 +332,12 @@ Pool.FlashLoan.handler(async ({ event, context }) => {
     assetPriceUSD: await getAssetPriceUSD(reserve.price_id, context),
   };
   context.FlashLoan.set(flashLoan);
-});
+}
+);
 
-Pool.ReserveUsedAsCollateralEnabled.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "ReserveUsedAsCollateralEnabled" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -363,9 +370,12 @@ Pool.ReserveUsedAsCollateralEnabled.handler(async ({ event, context }) => {
     usageAsCollateralEnabledOnUser: true,
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);
 
-Pool.ReserveUsedAsCollateralDisabled.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "ReserveUsedAsCollateralDisabled" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -398,9 +408,12 @@ Pool.ReserveUsedAsCollateralDisabled.handler(async ({ event, context }) => {
     usageAsCollateralEnabledOnUser: false,
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);
 
-Pool.ReserveDataUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "ReserveDataUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -435,9 +448,12 @@ Pool.ReserveDataUpdated.handler(async ({ event, context }) => {
     lifetimeSuppliersInterestEarned,
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);
 
-Pool.MintUnbacked.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "MintUnbacked" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -464,9 +480,12 @@ Pool.MintUnbacked.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.MintUnbacked.set(mintUnbacked);
-});
+}
+);
 
-Pool.BackUnbacked.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "BackUnbacked" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -506,9 +525,12 @@ Pool.BackUnbacked.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.BackUnbacked.set(backUnbacked);
-});
+}
+);
 
-Pool.UserEModeSet.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "UserEModeSet" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const user = await getOrInitUser(event.params.user.toLowerCase(), chainId, context);
 
@@ -526,9 +548,12 @@ Pool.UserEModeSet.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.UserEModeSet.set(userEModeSet);
-});
+}
+);
 
-Pool.MintedToTreasury.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "MintedToTreasury" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -543,9 +568,12 @@ Pool.MintedToTreasury.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.MintedToTreasury.set(mintedToTreasury);
-});
+}
+);
 
-Pool.IsolationModeTotalDebtUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "Pool", event: "IsolationModeTotalDebtUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -560,4 +588,5 @@ Pool.IsolationModeTotalDebtUpdated.handler(async ({ event, context }) => {
     timestamp: event.block.timestamp,
   };
   context.IsolationModeTotalDebtUpdated.set(isolationDebt);
-});
+}
+);

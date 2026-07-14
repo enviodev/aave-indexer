@@ -1,4 +1,4 @@
-import { V2AaveOracle } from "generated";
+import { indexer } from "envio";
 import { ZERO_ADDRESS } from "../../utils/constants";
 import {
   getPriceOracleAsset,
@@ -9,14 +9,19 @@ import {
 // V2 oracle: same event structure as V3 AaveOracle
 // Register ChainlinkAggregator for each asset source
 
-V2AaveOracle.AssetSourceUpdated.contractRegister(({ event, context }) => {
+indexer.contractRegister(
+  { contract: "V2AaveOracle", event: "AssetSourceUpdated" },
+  async ({ event, context }) => {
   const source = event.params.source.toLowerCase();
   if (source !== ZERO_ADDRESS) {
-    context.addChainlinkAggregator(event.params.source);
+    context.chain.ChainlinkAggregator.add(event.params.source);
   }
-});
+}
+);
 
-V2AaveOracle.AssetSourceUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2AaveOracle", event: "AssetSourceUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const source = event.params.source.toLowerCase();
@@ -45,9 +50,12 @@ V2AaveOracle.AssetSourceUpdated.handler(async ({ event, context }) => {
       });
     }
   }
-});
+}
+);
 
-V2AaveOracle.FallbackOracleUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2AaveOracle", event: "FallbackOracleUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const oracle = await getOrInitPriceOracle(event.srcAddress.toLowerCase(), chainId, context);
   context.PriceOracle.set({
@@ -55,4 +63,5 @@ V2AaveOracle.FallbackOracleUpdated.handler(async ({ event, context }) => {
     fallbackPriceOracle: event.params.fallbackOracle.toLowerCase(),
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);

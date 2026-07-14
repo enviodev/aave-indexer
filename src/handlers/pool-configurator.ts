@@ -1,5 +1,4 @@
-import { PoolConfigurator } from "generated";
-import type { Entity, EModeCategory, EModeCategoryConfig } from "generated";
+import { indexer, type Entity, type EModeCategory, type EModeCategoryConfig } from "envio";
 import {
   getPoolByContract,
   getOrInitReserve,
@@ -15,13 +14,16 @@ type Reserve = Entity<"Reserve">;
 
 // ─── Dynamic contract registration ───────────────────────────────────────────
 
-PoolConfigurator.ReserveInitialized.contractRegister(({ event, context }) => {
-  context.addAToken(event.params.aToken);
+indexer.contractRegister(
+  { contract: "PoolConfigurator", event: "ReserveInitialized" },
+  async ({ event, context }) => {
+  context.chain.AToken.add(event.params.aToken);
   if (event.params.stableDebtToken.toLowerCase() !== ZERO_ADDRESS) {
-    context.addStableDebtToken(event.params.stableDebtToken);
+    context.chain.StableDebtToken.add(event.params.stableDebtToken);
   }
-  context.addVariableDebtToken(event.params.variableDebtToken);
-});
+  context.chain.VariableDebtToken.add(event.params.variableDebtToken);
+}
+);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -54,7 +56,9 @@ async function saveReserveWithConfigHistory(
 
 // ─── Reserve initialization ───────────────────────────────────────────────────
 
-PoolConfigurator.ReserveInitialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveInitialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -115,87 +119,117 @@ PoolConfigurator.ReserveInitialized.handler(async ({ event, context }) => {
     chainId,
     context
   );
-});
+}
+);
 
 // ─── Token upgrades ───────────────────────────────────────────────────────────
 
-PoolConfigurator.ATokenUpgraded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ATokenUpgraded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const id = getSubTokenId(event.params.proxy.toLowerCase(), chainId);
   const token = await context.SubToken.get(id);
   if (!token) return;
   context.SubToken.set({ ...token, tokenContractImpl: event.params.implementation.toLowerCase() });
-});
+}
+);
 
-PoolConfigurator.StableDebtTokenUpgraded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "StableDebtTokenUpgraded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const id = getSubTokenId(event.params.proxy.toLowerCase(), chainId);
   const token = await context.SubToken.get(id);
   if (!token) return;
   context.SubToken.set({ ...token, tokenContractImpl: event.params.implementation.toLowerCase() });
-});
+}
+);
 
-PoolConfigurator.VariableDebtTokenUpgraded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "VariableDebtTokenUpgraded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const id = getSubTokenId(event.params.proxy.toLowerCase(), chainId);
   const token = await context.SubToken.get(id);
   if (!token) return;
   context.SubToken.set({ ...token, tokenContractImpl: event.params.implementation.toLowerCase() });
-});
+}
+);
 
 // ─── Reserve status flags ─────────────────────────────────────────────────────
 
-PoolConfigurator.ReserveActive.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveActive" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   await saveReserveWithConfigHistory({ ...reserve, isActive: event.params.active }, event.transaction?.hash ?? `${event.block.number}-${event.logIndex}`, event.block.timestamp, chainId, context);
-});
+}
+);
 
-PoolConfigurator.ReserveBorrowing.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveBorrowing" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   await saveReserveWithConfigHistory({ ...reserve, borrowingEnabled: event.params.enabled }, event.transaction?.hash ?? `${event.block.number}-${event.logIndex}`, event.block.timestamp, chainId, context);
-});
+}
+);
 
-PoolConfigurator.ReserveStableRateBorrowing.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveStableRateBorrowing" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   await saveReserveWithConfigHistory({ ...reserve, stableBorrowRateEnabled: event.params.enabled }, event.transaction?.hash ?? `${event.block.number}-${event.logIndex}`, event.block.timestamp, chainId, context);
-});
+}
+);
 
-PoolConfigurator.ReserveFrozen.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveFrozen" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   await saveReserveWithConfigHistory({ ...reserve, isFrozen: event.params.frozen }, event.transaction?.hash ?? `${event.block.number}-${event.logIndex}`, event.block.timestamp, chainId, context);
-});
+}
+);
 
-PoolConfigurator.ReservePaused.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReservePaused" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, isPaused: event.params.paused, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-PoolConfigurator.ReserveDropped.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveDropped" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, isDropped: true, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
 // ─── Reserve configuration ────────────────────────────────────────────────────
 
-PoolConfigurator.CollateralConfigurationChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "CollateralConfigurationChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -207,17 +241,23 @@ PoolConfigurator.CollateralConfigurationChanged.handler(async ({ event, context 
     reserveLiquidationThreshold: event.params.liquidationThreshold,
     reserveLiquidationBonus: event.params.liquidationBonus,
   }, event.transaction?.hash ?? `${event.block.number}-${event.logIndex}`, event.block.timestamp, chainId, context);
-});
+}
+);
 
-PoolConfigurator.ReserveFactorChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveFactorChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   await saveReserveWithConfigHistory({ ...reserve, reserveFactor: event.params.newReserveFactor }, event.transaction?.hash ?? `${event.block.number}-${event.logIndex}`, event.block.timestamp, chainId, context);
-});
+}
+);
 
-PoolConfigurator.ReserveInterestRateStrategyChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "ReserveInterestRateStrategyChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -225,100 +265,133 @@ PoolConfigurator.ReserveInterestRateStrategyChanged.handler(async ({ event, cont
   if (reserve.aToken_id.endsWith(ZERO_ADDRESS)) return; // reserve not initialized yet
   // TODO Phase 13: fetch new strategy params via Effect API
   await saveReserveWithConfigHistory({ ...reserve, reserveInterestRateStrategy: event.params.newStrategy.toLowerCase() }, event.transaction?.hash ?? `${event.block.number}-${event.logIndex}`, event.block.timestamp, chainId, context);
-});
+}
+);
 
 // ─── Cap changes ──────────────────────────────────────────────────────────────
 
-PoolConfigurator.BorrowCapChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "BorrowCapChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, borrowCap: event.params.newBorrowCap, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-PoolConfigurator.SupplyCapChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "SupplyCapChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, supplyCap: event.params.newSupplyCap, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-PoolConfigurator.DebtCeilingChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "DebtCeilingChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, debtCeiling: event.params.newDebtCeiling, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-PoolConfigurator.UnbackedMintCapChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "UnbackedMintCapChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, unbackedMintCap: event.params.newUnbackedMintCap, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-PoolConfigurator.LiquidationProtocolFeeChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "LiquidationProtocolFeeChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, liquidationProtocolFee: event.params.newFee, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
 // ─── Isolation / siloed borrowing ─────────────────────────────────────────────
 
-PoolConfigurator.BorrowableInIsolationChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "BorrowableInIsolationChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, borrowableInIsolation: event.params.borrowable, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-PoolConfigurator.SiloedBorrowingChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "SiloedBorrowingChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   context.Reserve.set({ ...reserve, siloedBorrowing: event.params.newState, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
 // ─── Protocol fees ────────────────────────────────────────────────────────────
 
-PoolConfigurator.BridgeProtocolFeeUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "BridgeProtocolFeeUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, bridgeProtocolFee: event.params.newBridgeProtocolFee, lastUpdateTimestamp: event.block.timestamp } as Pool);
-});
+}
+);
 
-PoolConfigurator.FlashloanPremiumTotalUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "FlashloanPremiumTotalUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, flashloanPremiumTotal: event.params.newFlashloanPremiumTotal, lastUpdateTimestamp: event.block.timestamp } as Pool);
-});
+}
+);
 
-PoolConfigurator.FlashloanPremiumToProtocolUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "FlashloanPremiumToProtocolUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, flashloanPremiumToProtocol: event.params.newFlashloanPremiumToProtocol, lastUpdateTimestamp: event.block.timestamp } as Pool);
-});
+}
+);
 
 // ─── EMode ────────────────────────────────────────────────────────────────────
 
-PoolConfigurator.EModeCategoryAdded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "EModeCategoryAdded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const categoryId = String(event.params.categoryId);
   const id = `${chainId}-${categoryId}`;
@@ -334,18 +407,24 @@ PoolConfigurator.EModeCategoryAdded.handler(async ({ event, context }) => {
     label: event.params.label,
   };
   context.EModeCategory.set(category);
-});
+}
+);
 
-PoolConfigurator.EModeAssetCategoryChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "EModeAssetCategoryChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const reserve = await getOrInitReserve(event.params.asset.toLowerCase(), poolId, chainId, context);
   const categoryId = `${chainId}-${String(event.params.newCategoryId)}`;
   context.Reserve.set({ ...reserve, eMode_id: event.params.newCategoryId === 0n ? undefined : categoryId, lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-PoolConfigurator.AssetCollateralInEModeChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "AssetCollateralInEModeChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const categoryId = `${chainId}-${String(event.params.categoryId)}`;
   const configId = `${chainId}-${event.params.asset.toLowerCase()}-${String(event.params.categoryId)}`;
@@ -367,9 +446,12 @@ PoolConfigurator.AssetCollateralInEModeChanged.handler(async ({ event, context }
     collateral: event.params.collateral,
     borrowable: existing?.borrowable ?? false,
   });
-});
+}
+);
 
-PoolConfigurator.AssetBorrowableInEModeChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "PoolConfigurator", event: "AssetBorrowableInEModeChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const categoryId = `${chainId}-${String(event.params.categoryId)}`;
   const configId = `${chainId}-${event.params.asset.toLowerCase()}-${String(event.params.categoryId)}`;
@@ -390,4 +472,5 @@ PoolConfigurator.AssetBorrowableInEModeChanged.handler(async ({ event, context }
     collateral: existing?.collateral ?? false,
     borrowable: event.params.borrowable,
   });
-});
+}
+);

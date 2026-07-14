@@ -1,14 +1,4 @@
-import { V2AToken, V2StableDebtToken, V2VariableDebtToken } from "generated";
-import type {
-  HandlerContext,
-  ATokenBalanceHistoryItem,
-  VTokenBalanceHistoryItem,
-  STokenBalanceHistoryItem,
-  MapAssetPool,
-  StableTokenDelegatedAllowance,
-  VariableTokenDelegatedAllowance,
-  Reserve,
-} from "generated";
+import { type EvmOnEventContext, indexer, type ATokenBalanceHistoryItem, type VTokenBalanceHistoryItem, type STokenBalanceHistoryItem, type MapAssetPool, type StableTokenDelegatedAllowance, type VariableTokenDelegatedAllowance, type Reserve } from "envio";
 import {
   getOrInitUserReserve,
   getOrInitReserve,
@@ -20,7 +10,9 @@ import { rayMul } from "../../helpers/math";
 
 // ─── V2AToken.Initialized ─────────────────────────────────────────────────────
 
-V2AToken.Initialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2AToken", event: "Initialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const underlyingAsset = event.params.underlyingAsset.toLowerCase();
@@ -51,11 +43,14 @@ V2AToken.Initialized.handler(async ({ event, context }) => {
     pool: `${chainId}-${event.params.pool.toLowerCase()}`,
     underlyingAsset,
   });
-});
+}
+);
 
 // ─── V2AToken.Mint ────────────────────────────────────────────────────────────
 
-V2AToken.Mint.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2AToken", event: "Mint" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const userAddress = event.params.from.toLowerCase();
@@ -96,11 +91,14 @@ V2AToken.Mint.handler(async ({ event, context }) => {
     index: event.params.index,
   };
   context.ATokenBalanceHistoryItem.set(history);
-});
+}
+);
 
 // ─── V2AToken.Burn ────────────────────────────────────────────────────────────
 
-V2AToken.Burn.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2AToken", event: "Burn" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const userAddress = event.params.from.toLowerCase();
@@ -143,11 +141,14 @@ V2AToken.Burn.handler(async ({ event, context }) => {
     index: event.params.index,
   };
   context.ATokenBalanceHistoryItem.set(history);
-});
+}
+);
 
 // ─── V2AToken.BalanceTransfer ─────────────────────────────────────────────────
 
-V2AToken.BalanceTransfer.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2AToken", event: "BalanceTransfer" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const fromAddress = event.params.from.toLowerCase();
@@ -181,11 +182,14 @@ V2AToken.BalanceTransfer.handler(async ({ event, context }) => {
     currentATokenBalance: rayMul(toScaled, event.params.index),
     lastUpdateTimestamp: event.block.timestamp,
   });
-});
+}
+);
 
 // ─── V2StableDebtToken.Initialized ───────────────────────────────────────────
 
-V2StableDebtToken.Initialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2StableDebtToken", event: "Initialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const underlyingAsset = event.params.underlyingAsset.toLowerCase();
@@ -214,11 +218,14 @@ V2StableDebtToken.Initialized.handler(async ({ event, context }) => {
     pool: `${chainId}-${event.params.pool.toLowerCase()}`,
     underlyingAsset,
   });
-});
+}
+);
 
 // ─── V2StableDebtToken.Mint ───────────────────────────────────────────────────
 
-V2StableDebtToken.Mint.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2StableDebtToken", event: "Mint" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const onBehalfOf = event.params.onBehalfOf.toLowerCase();
@@ -263,11 +270,14 @@ V2StableDebtToken.Mint.handler(async ({ event, context }) => {
     avgStableBorrowRate: event.params.avgStableRate,
   };
   context.STokenBalanceHistoryItem.set(history);
-});
+}
+);
 
 // ─── V2StableDebtToken.Burn ───────────────────────────────────────────────────
 
-V2StableDebtToken.Burn.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2StableDebtToken", event: "Burn" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -315,11 +325,14 @@ V2StableDebtToken.Burn.handler(async ({ event, context }) => {
     avgStableBorrowRate: event.params.avgStableRate,
   };
   context.STokenBalanceHistoryItem.set(history);
-});
+}
+);
 
 // ─── V2StableDebtToken.BorrowAllowanceDelegated ───────────────────────────────
 
-V2StableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2StableDebtToken", event: "BorrowAllowanceDelegated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const fromUser = event.params.fromUser.toLowerCase();
@@ -342,11 +355,14 @@ V2StableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) =>
     userReserve_id: fromReserve.id,
   };
   context.StableTokenDelegatedAllowance.set(delegation);
-});
+}
+);
 
 // ─── V2VariableDebtToken.Initialized ─────────────────────────────────────────
 
-V2VariableDebtToken.Initialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2VariableDebtToken", event: "Initialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const underlyingAsset = event.params.underlyingAsset.toLowerCase();
@@ -375,11 +391,14 @@ V2VariableDebtToken.Initialized.handler(async ({ event, context }) => {
     pool: `${chainId}-${event.params.pool.toLowerCase()}`,
     underlyingAsset,
   });
-});
+}
+);
 
 // ─── V2VariableDebtToken.Mint ─────────────────────────────────────────────────
 
-V2VariableDebtToken.Mint.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2VariableDebtToken", event: "Mint" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const onBehalfOf = event.params.onBehalfOf.toLowerCase();
@@ -421,11 +440,14 @@ V2VariableDebtToken.Mint.handler(async ({ event, context }) => {
     index: event.params.index,
   };
   context.VTokenBalanceHistoryItem.set(history);
-});
+}
+);
 
 // ─── V2VariableDebtToken.Burn ─────────────────────────────────────────────────
 
-V2VariableDebtToken.Burn.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2VariableDebtToken", event: "Burn" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const userAddress = event.params.user.toLowerCase();
@@ -475,11 +497,14 @@ V2VariableDebtToken.Burn.handler(async ({ event, context }) => {
     index: event.params.index,
   };
   context.VTokenBalanceHistoryItem.set(history);
-});
+}
+);
 
 // ─── V2VariableDebtToken.BorrowAllowanceDelegated ─────────────────────────────
 
-V2VariableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "V2VariableDebtToken", event: "BorrowAllowanceDelegated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenAddress = event.srcAddress.toLowerCase();
   const fromUser = event.params.fromUser.toLowerCase();
@@ -502,4 +527,5 @@ V2VariableDebtToken.BorrowAllowanceDelegated.handler(async ({ event, context }) 
     userReserve_id: fromReserve.id,
   };
   context.VariableTokenDelegatedAllowance.set(delegation);
-});
+}
+);

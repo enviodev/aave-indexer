@@ -1,4 +1,4 @@
-import { BigDecimal } from "generated";
+import { BigDecimal } from "envio";
 import { ZERO_BI, ZERO_BD } from "./constants";
 
 export const BORROW_MODE_STABLE = "Stable";

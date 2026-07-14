@@ -1,13 +1,4 @@
-import {
-  LendingPoolAddressesProviderRegistry,
-  LendingPoolAddressesProvider,
-} from "generated";
-import type {
-  Entity,
-  HandlerContext,
-  ContractToPoolMapping,
-  PoolConfigurationHistoryItem,
-} from "generated";
+import { type EvmOnEventContext, indexer, type Entity, type ContractToPoolMapping, type PoolConfigurationHistoryItem } from "envio";
 import {
   getProtocol,
   getContractMappingId,
@@ -29,7 +20,7 @@ function saveV2PoolConfigHistory(
   txHash: string,
   logIndex: number,
   timestamp: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): void {
   const historyId = `${pool.id}:${getHistoryEntityId(chainId, blockNumber, txHash, logIndex)}`;
   const history: PoolConfigurationHistoryItem = {
@@ -51,13 +42,15 @@ function saveV2PoolConfigHistory(
 
 // ─── LendingPoolAddressesProviderRegistry ───────────────────────────────────
 
-LendingPoolAddressesProviderRegistry.AddressesProviderRegistered.contractRegister(
-  ({ event, context }) => {
-    context.addLendingPoolAddressesProvider(event.params.newAddress);
+indexer.contractRegister(
+  { contract: "LendingPoolAddressesProviderRegistry", event: "AddressesProviderRegistered" },
+  async ({ event, context }) => {
+    context.chain.LendingPoolAddressesProvider.add(event.params.newAddress);
   }
 );
 
-LendingPoolAddressesProviderRegistry.AddressesProviderRegistered.handler(
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProviderRegistry", event: "AddressesProviderRegistered" },
   async ({ event, context }) => {
     const chainId = event.chainId;
     const address = event.params.newAddress.toLowerCase();
@@ -100,7 +93,8 @@ LendingPoolAddressesProviderRegistry.AddressesProviderRegistered.handler(
   }
 );
 
-LendingPoolAddressesProviderRegistry.AddressesProviderUnregistered.handler(
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProviderRegistry", event: "AddressesProviderUnregistered" },
   async ({ event, context }) => {
     const chainId = event.chainId;
     const address = event.params.newAddress.toLowerCase();
@@ -114,16 +108,21 @@ LendingPoolAddressesProviderRegistry.AddressesProviderUnregistered.handler(
 
 // ─── LendingPoolAddressesProvider ───────────────────────────────────────────
 
-LendingPoolAddressesProvider.ProxyCreated.contractRegister(({ event, context }) => {
+indexer.contractRegister(
+  { contract: "LendingPoolAddressesProvider", event: "ProxyCreated" },
+  async ({ event, context }) => {
   const id = event.params.id.toString();
   if (id === "LENDING_POOL_CONFIGURATOR") {
-    context.addLendingPoolConfigurator(event.params.newAddress);
+    context.chain.LendingPoolConfigurator.add(event.params.newAddress);
   } else if (id === "LENDING_POOL") {
-    context.addLendingPool(event.params.newAddress);
+    context.chain.LendingPool.add(event.params.newAddress);
   }
-});
+}
+);
 
-LendingPoolAddressesProvider.ProxyCreated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "ProxyCreated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const id = event.params.id.toString();
   const proxyAddress = event.params.newAddress.toLowerCase();
@@ -151,9 +150,12 @@ LendingPoolAddressesProvider.ProxyCreated.handler(async ({ event, context }) => 
     event.block.timestamp,
     context
   );
-});
+}
+);
 
-LendingPoolAddressesProvider.AddressSet.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "AddressSet" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const id = event.params.id.toString();
   const newAddress = event.params.newAddress.toLowerCase();
@@ -191,36 +193,48 @@ LendingPoolAddressesProvider.AddressSet.handler(async ({ event, context }) => {
     event.block.timestamp,
     context
   );
-});
+}
+);
 
-LendingPoolAddressesProvider.LendingPoolUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "LendingPoolUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, poolImpl: event.params.newAddress.toLowerCase(), lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-LendingPoolAddressesProvider.LendingPoolConfiguratorUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "LendingPoolConfiguratorUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, poolConfiguratorImpl: event.params.newAddress.toLowerCase(), lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-LendingPoolAddressesProvider.LendingPoolCollateralManagerUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "LendingPoolCollateralManagerUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, poolCollateralManager: event.params.newAddress.toLowerCase(), lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-LendingPoolAddressesProvider.PriceOracleUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "PriceOracleUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
@@ -229,31 +243,41 @@ LendingPoolAddressesProvider.PriceOracleUpdated.handler(async ({ event, context 
   const newOracle = event.params.newAddress.toLowerCase();
   context.Pool.set({ ...pool, proxyPriceProvider: newOracle, lastUpdateTimestamp: event.block.timestamp });
   await getOrInitPriceOracle(newOracle, chainId, context);
-});
+}
+);
 
-LendingPoolAddressesProvider.LendingRateOracleUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "LendingRateOracleUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, lendingRateOracle: event.params.newAddress.toLowerCase(), lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-LendingPoolAddressesProvider.ConfigurationAdminUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "ConfigurationAdminUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, configurationAdmin: event.params.newAddress.toLowerCase(), lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);
 
-LendingPoolAddressesProvider.EmergencyAdminUpdated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolAddressesProvider", event: "EmergencyAdminUpdated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
   if (!poolId) return;
   const pool = await context.Pool.get(poolId);
   if (!pool) return;
   context.Pool.set({ ...pool, emergencyAdmin: event.params.newAddress.toLowerCase(), lastUpdateTimestamp: event.block.timestamp });
-});
+}
+);

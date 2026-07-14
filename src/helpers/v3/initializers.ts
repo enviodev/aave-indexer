@@ -1,22 +1,8 @@
-import type {
-  HandlerContext,
-  Entity,
-  Protocol,
-  User,
-  UserReserve,
-  PriceOracle,
-  PriceOracleAsset,
-  ContractToPoolMapping,
-  SubToken,
-  ReserveParamsHistoryItem,
-  ReserveConfigurationHistoryItem,
-  Referrer,
-  Reserve,
-} from "generated";
 
 // Names that collide with contract handler values — use Entity<"Name"> form
 type Pool = Entity<"Pool">;
 type ChainlinkAggregator = Entity<"ChainlinkAggregator">;
+import { type EvmOnEventContext, type Entity, type Protocol, type User, type UserReserve, type PriceOracle, type PriceOracleAsset, type ContractToPoolMapping, type SubToken, type ReserveParamsHistoryItem, type ReserveConfigurationHistoryItem, type Referrer, type Reserve } from "envio";
 import { ZERO_ADDRESS, ZERO_BI, ZERO_BD } from "../../utils/constants";
 import {
   getReserveId,
@@ -45,7 +31,7 @@ export function bytes32ToString(hex: string): string {
 
 export async function getProtocol(
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<Protocol> {
   const id = `${chainId}-1`;
   const existing = await context.Protocol.get(id);
@@ -67,7 +53,7 @@ export function getContractMappingId(
 export async function getPoolByContract(
   chainId: number,
   contractAddress: string,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<string> {
   const id = getContractMappingId(chainId, contractAddress);
   const mapping = await context.ContractToPoolMapping.get(id);
@@ -81,7 +67,7 @@ export async function createMapContractToPool(
   chainId: number,
   contractAddress: string,
   poolId: string,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<void> {
   const id = getContractMappingId(chainId, contractAddress);
   const existing = await context.ContractToPoolMapping.get(id);
@@ -98,7 +84,7 @@ export async function createMapContractToPool(
 export async function getOrInitUser(
   userAddress: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<User> {
   const id = `${chainId}-${userAddress.toLowerCase()}`;
   const existing = await context.User.get(id);
@@ -122,7 +108,7 @@ export async function getOrInitUserReserve(
   underlyingAsset: string,
   poolId: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<UserReserve> {
   const reserveId = getReserveId(underlyingAsset, poolId, chainId);
   const id = getUserReserveId(userAddress, underlyingAsset, poolId, chainId);
@@ -166,7 +152,7 @@ export async function getOrInitUserReserve(
 // Per-chain default oracle used as placeholder before real oracle is configured
 export async function getOrInitDefaultPriceOracle(
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<PriceOracle> {
   return getOrInitPriceOracle(`${chainId}-0`, chainId, context);
 }
@@ -174,7 +160,7 @@ export async function getOrInitDefaultPriceOracle(
 export async function getOrInitPriceOracle(
   oracleAddress: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<PriceOracle> {
   const id = `${chainId}-${oracleAddress.toLowerCase()}`;
   const existing = await context.PriceOracle.get(id);
@@ -201,7 +187,7 @@ export async function getPriceOracleAsset(
   assetAddress: string,
   oracleId: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<PriceOracleAsset> {
   const id = `${chainId}-${assetAddress.toLowerCase()}`;
   const existing = await context.PriceOracleAsset.get(id);
@@ -227,7 +213,7 @@ export async function getOrInitReserve(
   underlyingAsset: string,
   poolId: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<Reserve> {
   const id = getReserveId(underlyingAsset, poolId, chainId);
   const existing = await context.Reserve.get(id);
@@ -345,7 +331,7 @@ export async function getOrInitReserve(
 export async function getOrInitSubToken(
   tokenAddress: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<SubToken> {
   const id = getSubTokenId(tokenAddress, chainId);
   const existing = await context.SubToken.get(id);
@@ -368,7 +354,7 @@ export async function getOrInitSubToken(
 export async function getChainlinkAggregator(
   aggregatorAddress: string,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<ChainlinkAggregator> {
   const id = `${chainId}-${aggregatorAddress.toLowerCase()}`;
   const existing = await context.ChainlinkAggregator.get(id);
@@ -386,7 +372,7 @@ export async function getChainlinkAggregator(
 export async function getOrInitReserveParamsHistoryItem(
   id: string,
   reserve: Reserve,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<ReserveParamsHistoryItem> {
   const existing = await context.ReserveParamsHistoryItem.get(id);
   if (existing) return existing;
@@ -437,7 +423,7 @@ export async function getOrInitReserveParamsHistoryItem(
 export async function getOrInitReserveConfigHistoryItem(
   id: string,
   reserve: Reserve,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<ReserveConfigurationHistoryItem> {
   const existing = await context.ReserveConfigurationHistoryItem.get(id);
   if (existing) return existing;
@@ -464,7 +450,7 @@ export async function getOrInitReserveConfigHistoryItem(
 export async function getOrInitReferrer(
   referralCode: number,
   chainId: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<Referrer> {
   const id = `${chainId}-${referralCode}`;
   const existing = await context.Referrer.get(id);

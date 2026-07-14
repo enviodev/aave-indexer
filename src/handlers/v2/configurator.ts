@@ -1,5 +1,4 @@
-import { LendingPoolConfigurator } from "generated";
-import type { HandlerContext, ReserveConfigurationHistoryItem, Reserve } from "generated";
+import { type EvmOnEventContext, indexer, type ReserveConfigurationHistoryItem, type Reserve } from "envio";
 import {
   getOrInitReserve,
   getPoolByContract,
@@ -9,11 +8,14 @@ import { ZERO_BI, ZERO_ADDRESS } from "../../utils/constants";
 
 // ─── Helper: register V2AToken/SToken/VToken as dynamic contracts ────────────
 
-LendingPoolConfigurator.ReserveInitialized.contractRegister(({ event, context }) => {
-  context.addV2AToken(event.params.aToken);
-  context.addV2StableDebtToken(event.params.stableDebtToken);
-  context.addV2VariableDebtToken(event.params.variableDebtToken);
-});
+indexer.contractRegister(
+  { contract: "LendingPoolConfigurator", event: "ReserveInitialized" },
+  async ({ event, context }) => {
+  context.chain.V2AToken.add(event.params.aToken);
+  context.chain.V2StableDebtToken.add(event.params.stableDebtToken);
+  context.chain.V2VariableDebtToken.add(event.params.variableDebtToken);
+}
+);
 
 // ─── Helper: save reserve config history snapshot ────────────────────────────
 
@@ -24,7 +26,7 @@ async function saveReserveWithConfigHistory(
   txHash: string,
   logIndex: number,
   timestamp: number,
-  context: HandlerContext
+  context: EvmOnEventContext
 ): Promise<void> {
   const updatedReserve = { ...reserve, lastUpdateTimestamp: timestamp };
   context.Reserve.set(updatedReserve);
@@ -49,7 +51,9 @@ async function saveReserveWithConfigHistory(
 
 // ─── LendingPoolConfigurator.ReserveInitialized ──────────────────────────────
 
-LendingPoolConfigurator.ReserveInitialized.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveInitialized" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const aTokenAddress = event.params.aToken.toLowerCase();
@@ -108,11 +112,14 @@ LendingPoolConfigurator.ReserveInitialized.handler(async ({ event, context }) =>
     vIncentivesLastUpdateTimestamp: 0,
     sIncentivesLastUpdateTimestamp: 0,
   });
-});
+}
+);
 
 // ─── Reserve config events ────────────────────────────────────────────────────
 
-LendingPoolConfigurator.BorrowingEnabledOnReserve.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "BorrowingEnabledOnReserve" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -120,9 +127,12 @@ LendingPoolConfigurator.BorrowingEnabledOnReserve.handler(async ({ event, contex
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, borrowingEnabled: true, stableBorrowRateEnabled: event.params.stableRateEnabled };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.BorrowingDisabledOnReserve.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "BorrowingDisabledOnReserve" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -130,9 +140,12 @@ LendingPoolConfigurator.BorrowingDisabledOnReserve.handler(async ({ event, conte
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, borrowingEnabled: false };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.StableRateEnabledOnReserve.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "StableRateEnabledOnReserve" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -140,9 +153,12 @@ LendingPoolConfigurator.StableRateEnabledOnReserve.handler(async ({ event, conte
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, stableBorrowRateEnabled: true };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.StableRateDisabledOnReserve.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "StableRateDisabledOnReserve" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -150,9 +166,12 @@ LendingPoolConfigurator.StableRateDisabledOnReserve.handler(async ({ event, cont
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, stableBorrowRateEnabled: false };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.ReserveActivated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveActivated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -160,9 +179,12 @@ LendingPoolConfigurator.ReserveActivated.handler(async ({ event, context }) => {
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, isActive: true };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.ReserveDeactivated.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveDeactivated" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -170,9 +192,12 @@ LendingPoolConfigurator.ReserveDeactivated.handler(async ({ event, context }) =>
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, isActive: false };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.ReserveFrozen.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveFrozen" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -180,9 +205,12 @@ LendingPoolConfigurator.ReserveFrozen.handler(async ({ event, context }) => {
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, isFrozen: true };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.ReserveUnfrozen.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveUnfrozen" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -190,9 +218,12 @@ LendingPoolConfigurator.ReserveUnfrozen.handler(async ({ event, context }) => {
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, isFrozen: false };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.CollateralConfigurationChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "CollateralConfigurationChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -206,9 +237,12 @@ LendingPoolConfigurator.CollateralConfigurationChanged.handler(async ({ event, c
     reserveLiquidationBonus: event.params.liquidationBonus,
   };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.ReserveInterestRateStrategyChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveInterestRateStrategyChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -217,9 +251,12 @@ LendingPoolConfigurator.ReserveInterestRateStrategyChanged.handler(async ({ even
   // TODO: fetch interest rate params via Effect API (DefaultReserveInterestRateStrategy)
   const updated = { ...reserve, reserveInterestRateStrategy: event.params.strategy.toLowerCase() };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.ReserveFactorChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveFactorChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -227,9 +264,12 @@ LendingPoolConfigurator.ReserveFactorChanged.handler(async ({ event, context }) 
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, reserveFactor: event.params.factor };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
-LendingPoolConfigurator.ReserveDecimalsChanged.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ReserveDecimalsChanged" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const asset = event.params.asset.toLowerCase();
   const poolId = await getPoolByContract(chainId, event.srcAddress, context).catch(() => null);
@@ -237,30 +277,40 @@ LendingPoolConfigurator.ReserveDecimalsChanged.handler(async ({ event, context }
   const reserve = await getOrInitReserve(asset, poolId, chainId, context);
   const updated = { ...reserve, decimals: Number(event.params.decimals) };
   await saveReserveWithConfigHistory(updated, chainId, event.block.number, event.transaction?.hash ?? "", event.logIndex, event.block.timestamp, context);
-});
+}
+);
 
 // ─── Token upgrade handlers ───────────────────────────────────────────────────
 
-LendingPoolConfigurator.ATokenUpgraded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "ATokenUpgraded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenId = `${chainId}-${event.params.proxy.toLowerCase()}`;
   const existing = await context.SubToken.get(tokenId);
   if (!existing) return;
   context.SubToken.set({ ...existing, tokenContractImpl: event.params.implementation.toLowerCase() });
-});
+}
+);
 
-LendingPoolConfigurator.StableDebtTokenUpgraded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "StableDebtTokenUpgraded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenId = `${chainId}-${event.params.proxy.toLowerCase()}`;
   const existing = await context.SubToken.get(tokenId);
   if (!existing) return;
   context.SubToken.set({ ...existing, tokenContractImpl: event.params.implementation.toLowerCase() });
-});
+}
+);
 
-LendingPoolConfigurator.VariableDebtTokenUpgraded.handler(async ({ event, context }) => {
+indexer.onEvent(
+  { contract: "LendingPoolConfigurator", event: "VariableDebtTokenUpgraded" },
+  async ({ event, context }) => {
   const chainId = event.chainId;
   const tokenId = `${chainId}-${event.params.proxy.toLowerCase()}`;
   const existing = await context.SubToken.get(tokenId);
   if (!existing) return;
   context.SubToken.set({ ...existing, tokenContractImpl: event.params.implementation.toLowerCase() });
-});
+}
+);

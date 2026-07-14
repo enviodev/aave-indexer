@@ -1,5 +1,5 @@
+import { createTestIndexer } from "envio";
 import { describe, it, expect, beforeEach } from "vitest";
-import { createTestIndexer } from "generated";
 
 // ─── Shared addresses (real mainnet values for realism) ───────────────────────
 
